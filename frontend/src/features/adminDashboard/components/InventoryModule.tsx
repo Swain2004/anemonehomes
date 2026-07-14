@@ -9,6 +9,8 @@ import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
 import { LuxuryButton } from "@/components/admin/LuxuryButton";
 import { flatsApi, buildingsApi } from "@/api/endpoints";
 import { AppCard } from "@/components/ui/AppCard";
+import { SkeletonLoader } from "@/components/ui/SkeletonLoader";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const ACCENT = "#1E3A2F"; // Forest Green
 
@@ -34,7 +36,7 @@ function InventoryCard({ flat, index, width }: { flat: any; index: number; width
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }, { scale }], width, padding: 8 }}>
       <Pressable onPressIn={hoverIn} onPressOut={hoverOut} style={{ flex: 1 }}>
-        <AppCard style={styles.cardInner}>
+        <AppCard variant="glass" style={styles.cardInner}>
           <View style={styles.cardHeader}>
             <View style={[styles.statusIndicator, { backgroundColor: ACCENT }]} />
             <AppText variant="caption" color={colors.textSecondary} style={{ letterSpacing: 1 }}>
@@ -165,7 +167,13 @@ export function InventoryModule({ buildingId }: Props) {
 
       {/* ── Data Grid ── */}
       {isLoading ? (
-        <View style={{ padding: spacing.lg }}><AppText variant="body" color={colors.textSecondary}>Loading properties...</AppText></View>
+        <View style={{ padding: spacing.lg, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <View key={i} style={{ width: cardWidth, padding: 8 }}>
+              <SkeletonLoader height={240} borderRadius={radii.xl} />
+            </View>
+          ))}
+        </View>
       ) : (
         <FlatList
           key={numColumns} // Force re-render when columns change
@@ -175,12 +183,13 @@ export function InventoryModule({ buildingId }: Props) {
           renderItem={({ item, index }) => <InventoryCard flat={item} index={index} width={cardWidth} />}
           contentContainerStyle={{ paddingHorizontal: spacing.lg - 8, paddingBottom: 120 }}
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <AppText variant="h3" color={colors.textSecondary} center>
-                No residences match your criteria.
-              </AppText>
-            </View>
+            <EmptyState
+              icon="🏢"
+              title="No Residences Found"
+              subtitle="No properties match your current search criteria."
+            />
           }
+
           ListFooterComponent={
             paginated.length < filtered.length ? (
               <View style={{ padding: spacing.lg, alignItems: "center" }}>

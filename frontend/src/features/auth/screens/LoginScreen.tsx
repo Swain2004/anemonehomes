@@ -154,22 +154,14 @@ export function LoginScreen() {
   );
 
   const FormPanel = (
-    <View style={[styles.formPanel, isWide && { backgroundColor: colors.surface }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={[styles.formScroll, { paddingHorizontal: isWide ? "15%" : spacing.xl, paddingBottom: insets.bottom + 40, paddingTop: isWide ? 0 : 40 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View entering={FadeInDown.duration(800)}>
+    <View style={styles.formPanel}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={[styles.formScroll, { padding: isWide ? 60 : 32 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <Animated.View entering={FadeInDown.duration(500)}>
             {!isWide && (
               <View style={styles.mobileLogoWrap}>
                 <Image source={{ uri: S3_IMAGES.logo }} style={styles.mobileLogo} resizeMode="contain" />
               </View>
-            )}
-            {isWide && (
-              <AppText variant="label" color={colors.accent} style={{ marginBottom: spacing.sm }}>
-                WELCOME
-              </AppText>
             )}
             <AppText variant="hero" style={{ marginBottom: spacing.xs, color: colors.textPrimary }}>
               {mode === "login" ? "Sign In" : "Register"}

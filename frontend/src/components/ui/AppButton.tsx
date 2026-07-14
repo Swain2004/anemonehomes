@@ -3,6 +3,7 @@ import { View, Pressable, Animated, ActivityIndicator, StyleSheet, ViewStyle } f
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { pressIn, pressOut } from "@/theme/animations";
 
 interface Props {
   label: string;
@@ -17,20 +18,16 @@ export function AppButton({ label, onPress, variant = "primary", loading, disabl
   const { colors, radii, spacing, shadows } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
 
-  function pressIn() {
-    Animated.spring(scale, { toValue: 0.96, damping: 20, stiffness: 300, useNativeDriver: true }).start();
-  }
-  function pressOut() {
-    Animated.spring(scale, { toValue: 1, damping: 15, stiffness: 250, useNativeDriver: true }).start();
-  }
+  const handlePressIn = () => pressIn(scale, 0.95);
+  const handlePressOut = () => pressOut(scale);
 
   const isPrimary = variant === "primary";
 
   return (
-    <Animated.View style={[{ transform: [{ scale }] }, style, isPrimary && shadows.medium]}>
+    <Animated.View style={[{ transform: [{ scale }] }, style, isPrimary && shadows.elevated]}>
       <Pressable
-        onPressIn={pressIn}
-        onPressOut={pressOut}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         onPress={onPress}
         disabled={disabled || loading}
         style={({ pressed }) => [
@@ -87,3 +84,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+

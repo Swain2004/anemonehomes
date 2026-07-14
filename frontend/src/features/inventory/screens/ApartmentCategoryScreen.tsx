@@ -87,7 +87,7 @@ function buildFloorGroups(flats: any[], isJodi: boolean): FloorGroup[] {
         groups.push({
           floorNumber,
           jodiLabel: pair.map(f => f.flatNumber ?? "—").join(" & "),
-          jodiArea:  pair.reduce((s, f) => s + (f.areaSqft ?? 0), 0),
+          jodiArea:  pair[0]?.areaSqft ?? 0,
           jodiIds:   pair.map(f => f.id),
         });
       }
@@ -137,7 +137,7 @@ function JodiRow({
           s.row,
           {
             borderColor:     pressed ? accent + "88" : accent + "28",
-            backgroundColor: pressed ? accent + "18" : "rgba(255,255,255,0.04)",
+            backgroundColor: pressed ? accent + "18" : "rgba(15,12,8,0.75)",
           },
         ]}
       >
@@ -220,7 +220,7 @@ function SmartFloorRow({
           s.rowNoBottomRadius,
           {
             borderColor:     isExpanded ? accent + "66" : (pressed ? accent + "66" : accent + "28"),
-            backgroundColor: isExpanded ? accent + "1A" : (pressed ? accent + "12" : "rgba(255,255,255,0.04)"),
+            backgroundColor: isExpanded ? accent + "1A" : (pressed ? accent + "12" : "rgba(15,12,8,0.75)"),
             marginBottom:    0,
             borderBottomWidth: isExpanded ? 0 : 1,
             borderBottomLeftRadius:  isExpanded ? 0 : 14,
@@ -351,21 +351,26 @@ export function ApartmentCategoryScreen() {
     <View style={s.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* Building background */}
-      <Image source={{ uri: S3_IMAGES.hero }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+      {/* Blurred building background */}
+      <Image 
+        source={{ uri: S3_IMAGES.hero }} 
+        style={[StyleSheet.absoluteFillObject, { opacity: 0.45 }]} 
+        resizeMode="cover" 
+        blurRadius={12} 
+      />
 
-      {/* Dark gradient overlay */}
+      {/* Primary dark overlay to ensure readability */}
       <LinearGradient
-        colors={["rgba(5,3,1,0.78)", "rgba(5,3,1,0.38)", "rgba(5,3,1,0.82)", "rgba(5,3,1,0.98)"]}
-        locations={[0, 0.20, 0.62, 1]}
+        colors={["rgba(5,3,1,0.85)", "rgba(5,3,1,0.75)", "rgba(5,3,1,0.9)", "#050301"]}
+        locations={[0, 0.3, 0.8, 1]}
         style={StyleSheet.absoluteFillObject}
         pointerEvents="none"
       />
 
-      {/* Category colour wash from top */}
+      {/* Category colour wash from top — subtle accent glow */}
       <LinearGradient
-        colors={[cfg.gradient[0] + "CC", "transparent"]}
-        style={[StyleSheet.absoluteFillObject, { height: "38%" }]}
+        colors={[cfg.gradient[0] + "88", "transparent"]}
+        style={[StyleSheet.absoluteFillObject, { height: "30%" }]}
         pointerEvents="none"
       />
 
@@ -380,24 +385,24 @@ export function ApartmentCategoryScreen() {
       )}
 
       {/* Header */}
-      <View style={[s.header, { paddingTop: insets.top + 10, borderBottomColor: accent + "28" }]}>
+      <View style={[s.header, { paddingTop: Math.max(insets.top, 48) + 12, borderBottomColor: accent + "18" }]}>
         <Pressable
           onPress={() => navigation.goBack()}
-          style={[s.back, { backgroundColor: accent + "22", borderColor: accent + "44" }]}
+          style={[s.back, { backgroundColor: accent + "15", borderColor: accent + "33" }]}
         >
           <AppText style={{ color: accent, fontSize: 18 }}>←</AppText>
         </Pressable>
         <View style={{ flex: 1, marginLeft: 14 }}>
           <AppText style={[s.catName, { color: IVORY }]}>{categoryName}</AppText>
-          <AppText style={[s.catSub, { color: accent + "99" }]}>
+          <AppText style={[s.catSub, { color: accent + "88" }]}>
             {isJodi ? "Jodi Residences" : "Smart Living Residences"} · 9 Anemone Heights
           </AppText>
         </View>
-        <View style={[s.accentDot, { backgroundColor: accent }]} />
+        <View style={[s.accentDot, { backgroundColor: accent, shadowColor: accent, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.6, shadowRadius: 8 }]} />
       </View>
 
       {/* Hero label — positioned below header */}
-      <View style={[s.heroLabel, { paddingTop: insets.top + 72 }]}>
+      <View style={[s.heroLabel, { paddingTop: Math.max(insets.top, 48) + 84 }]}>
         <View style={[s.heroBar, { backgroundColor: accent }]} />
         <View style={{ flex: 1 }}>
           <AppText style={s.heroTitle}>Available Residences</AppText>
@@ -413,7 +418,7 @@ export function ApartmentCategoryScreen() {
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop:        insets.top + 148,
+          paddingTop:        Math.max(insets.top, 48) + 160,
           paddingHorizontal: 16,
           paddingBottom:     insets.bottom + 40,
         }}
@@ -485,7 +490,7 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 16, paddingBottom: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(5,3,1,0.75)",
+    backgroundColor: "rgba(5,3,1,0.92)",
   },
   back: {
     width: 40, height: 40, borderRadius: 12, borderWidth: 1,
@@ -513,9 +518,9 @@ const s = StyleSheet.create({
   // ── Shared row ──
   row: {
     flexDirection: "row", alignItems: "center",
-    borderWidth: 1, borderRadius: 14,
-    marginBottom: 8, overflow: "hidden",
-    paddingVertical: 14, paddingRight: 14,
+    borderWidth: 1, borderRadius: 16,
+    marginBottom: 10, overflow: "hidden",
+    paddingVertical: 16, paddingRight: 16,
   },
   rowNoBottomRadius: {},
   rowAccent: { width: 3, alignSelf: "stretch", marginRight: 12 },
@@ -558,7 +563,7 @@ const s = StyleSheet.create({
     borderBottomLeftRadius: 14, borderBottomRightRadius: 14,
     overflow: "hidden",
     padding: 14,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    backgroundColor: "rgba(15,12,8,0.85)",
   },
   chipGrid: {
     flexDirection: "row", flexWrap: "wrap", gap: 10,

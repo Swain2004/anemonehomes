@@ -11,6 +11,7 @@ import { SalesModule } from "../components/SalesModule";
 import { useCurrentBuilding } from "@/features/inventory/hooks/useCurrentBuilding";
 import { useAuthStore } from "@/store/authStore";
 import { S3_IMAGES } from "@/config/s3Assets";
+import { SkeletonLoader } from "@/components/ui/SkeletonLoader";
 
 // ─── Tab config — add new modules here only ───────────────────────────────────
 const TABS: Tab[] = [
@@ -121,9 +122,12 @@ export function AdminDashboardScreen() {
             <SalesModule buildingId={building.id} />
           )
         ) : (
-          <View style={styles.loadingCenter}>
-            <AppText variant="caption" color={colors.textSecondary}>Loading building data…</AppText>
+          <View style={{ padding: spacing.xl, gap: spacing.md }}>
+            <SkeletonLoader width="40%" height={24} />
+            <SkeletonLoader width="100%" height={100} borderRadius={radii.md} />
+            <SkeletonLoader width="100%" height={100} borderRadius={radii.md} />
           </View>
+
         )}
       </View>
     </View>

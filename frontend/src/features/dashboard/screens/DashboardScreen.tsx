@@ -1,5 +1,5 @@
-import React from "react";
-import { View, StyleSheet, ScrollView, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet, ScrollView, useWindowDimensions, Animated } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
@@ -7,6 +7,7 @@ import { ScreenContainer } from "@/components/ui/ScreenContainer";
 import { BuildingHero } from "../components/BuildingHero";
 import { Hotspot } from "../components/Hotspot";
 import { useAuthStore } from "@/store/authStore";
+import { staggerEntrance } from "@/theme/animations";
 
 const HOTSPOTS: Array<{ label: string; top: string; left: string; width: string; height: string; route: string; params?: any }> = [
   { label: "Rooftop Garden", top: "5%", left: "40%", width: "20%", height: "15%", route: "Amenities" },
@@ -27,24 +28,35 @@ export function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
 
+  // Entrance animations
+  const headerAnim = useRef(new Animated.Value(0)).current;
+  const mapAnim = useRef(new Animated.Value(0)).current;
+  const footerAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    staggerEntrance([headerAnim, mapAnim, footerAnim], { staggerMs: 150 }).start();
+  }, []);
+
   return (
     <ScreenContainer>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md }}>
-          <AppText variant="label" color={colors.accent}>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} showsVerticalScrollIndicator={false}>
+        <Animated.View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, opacity: headerAnim, transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
+          <AppText variant="label" color={colors.accent} style={{ letterSpacing: 2 }}>
             Welcome{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
           </AppText>
-          <AppText variant="hero" style={{ marginTop: spacing.xs }}>
+          <AppText variant="hero" style={{ marginTop: spacing.xs, color: colors.textPrimary }}>
             9 Anemone Heights
           </AppText>
-        </View>
+        </Animated.View>
 
-        <View
+        <Animated.View
           style={{
             width: HERO_WIDTH,
             height: HERO_HEIGHT,
             alignSelf: "center",
             marginTop: spacing.xl,
+            opacity: mapAnim,
+            transform: [{ scale: mapAnim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) }]
           }}
         >
           <BuildingHero width={HERO_WIDTH} height={HERO_HEIGHT} />
@@ -63,20 +75,23 @@ export function DashboardScreen() {
               }}
             />
           ))}
-        </View>
+        </Animated.View>
 
-        <AppText variant="caption" color={colors.textSecondary} center style={{ marginTop: spacing.lg, paddingHorizontal: spacing.xl }}>
-          Tap any hotspot to explore that part of the residence.
-        </AppText>
+        <Animated.View style={{ opacity: footerAnim, transform: [{ translateY: footerAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
+           <AppText variant="caption" color={colors.textSecondary} center style={{ marginTop: spacing.lg, paddingHorizontal: spacing.xl }}>
+             Tap any hotspot to explore that part of the residence.
+           </AppText>
 
-        <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xxl }}>
-          <AppText variant="caption" color={colors.textSecondary} onPress={logout}>
-            Sign out
-          </AppText>
-        </View>
+           <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xxl, alignItems: "center" }}>
+             <AppText variant="label" color={colors.textTertiary} onPress={logout} style={{ padding: spacing.md, letterSpacing: 1.5 }}>
+               SIGN OUT
+             </AppText>
+           </View>
+        </Animated.View>
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({});
+

@@ -1,21 +1,22 @@
-import React from "react";
-import { View, ScrollView, StyleSheet } from "react-native";
+import React, { useRef, useEffect } from "react";
+import { View, ScrollView, StyleSheet, Animated } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
+import { AppCard } from "@/components/ui/AppCard";
 import { ScreenContainer } from "@/components/ui/ScreenContainer";
+import { staggerEntrance } from "@/theme/animations";
 
-/**
- * Sales module stub screen.
- *
- * This screen intentionally contains no business logic.
- * When the Sales module is built, replace the body of this component
- * with the real implementation — the navigator and tab bar wiring
- * require zero changes.
- */
 export function SalesScreen() {
   const { colors, spacing, radii } = useTheme();
+
+  const headerAnim = useRef(new Animated.Value(0)).current;
+  const cardAnim = useRef(new Animated.Value(0)).current;
+  const footerAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    staggerEntrance([headerAnim, cardAnim, footerAnim], { staggerMs: 150 }).start();
+  }, []);
 
   return (
     <ScreenContainer>
@@ -24,23 +25,18 @@ export function SalesScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Page header */}
-        <Animated.View entering={FadeInDown.duration(500)}>
+        <Animated.View style={{ opacity: headerAnim, transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
           <AppText variant="label" color={colors.accent}>
             Your Account
           </AppText>
-          <AppText variant="hero" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
+          <AppText variant="hero" color={colors.textPrimary} style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
             Sales & Payments
           </AppText>
         </Animated.View>
 
         {/* Decorative coming-soon card */}
-        <Animated.View entering={FadeInUp.duration(600).delay(100)}>
-          <LinearGradient
-            colors={["#1E1A14", "#2C2419"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.heroCard, { borderRadius: radii.lg, borderColor: colors.border }]}
-          >
+        <Animated.View style={{ opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
+          <AppCard variant="elevated" style={styles.heroCard}>
             {/* Gold accent stripe */}
             <View
               style={[
@@ -49,19 +45,19 @@ export function SalesScreen() {
               ]}
             />
 
-            <AppText variant="label" color={colors.accent} style={{ marginTop: spacing.lg }}>
+            <AppText variant="label" color={colors.accent} style={{ marginTop: spacing.md }}>
               Coming Soon
             </AppText>
             <AppText
               variant="h2"
-              color="#FAF6EF"
+              color={colors.textPrimary}
               style={{ marginTop: spacing.sm, marginBottom: spacing.md }}
             >
-              Your purchase details{"\n"}&amp; payment history
+              Your purchase details{"\n"}& payment history
             </AppText>
             <AppText
               variant="body"
-              color="rgba(250,246,239,0.6)"
+              color={colors.textSecondary}
               style={{ lineHeight: 22, maxWidth: 280 }}
             >
               Once your sales record is created by the team, your installment schedule,
@@ -69,7 +65,7 @@ export function SalesScreen() {
             </AppText>
 
             {/* Decorative divider */}
-            <View style={[styles.divider, { backgroundColor: "rgba(201,167,106,0.2)" }]} />
+            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
             {/* Feature preview pills */}
             {PREVIEW_FEATURES.map((label) => (
@@ -78,26 +74,27 @@ export function SalesScreen() {
                 style={[
                   styles.featurePill,
                   {
-                    borderColor: "rgba(201,167,106,0.3)",
+                    borderColor: colors.borderSubtle,
+                    backgroundColor: colors.surfaceAlt,
                     borderRadius: radii.pill,
                     marginBottom: spacing.sm,
                   },
                 ]}
               >
                 <View style={[styles.featureDot, { backgroundColor: colors.accent }]} />
-                <AppText variant="body" color="rgba(250,246,239,0.75)">
+                <AppText variant="bodySmall" color={colors.textSecondary}>
                   {label}
                 </AppText>
               </View>
             ))}
-          </LinearGradient>
+          </AppCard>
         </Animated.View>
 
         {/* Subtitle */}
-        <Animated.View entering={FadeInUp.duration(600).delay(300)}>
+        <Animated.View style={{ opacity: footerAnim, transform: [{ translateY: footerAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
           <AppText
             variant="caption"
-            color={colors.textSecondary}
+            color={colors.textTertiary}
             center
             style={{ marginTop: spacing.xl, paddingHorizontal: spacing.md }}
           >
@@ -110,17 +107,16 @@ export function SalesScreen() {
 }
 
 const PREVIEW_FEATURES = [
-  "Installment schedule &amp; due dates",
-  "Payment receipts &amp; confirmations",
+  "Installment schedule & due dates",
+  "Payment receipts & confirmations",
   "Sale agreement documents",
-  "Balance &amp; outstanding summary",
+  "Balance & outstanding summary",
 ];
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   heroCard: {
     padding: 28,
-    borderWidth: 1,
     overflow: "hidden",
   },
   goldStripe: {
@@ -148,3 +144,4 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
 });
+

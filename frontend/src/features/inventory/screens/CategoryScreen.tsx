@@ -1,54 +1,85 @@
-import React from "react";
-import { View, ScrollView, ActivityIndicator, StyleSheet, Pressable, Image } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { View, ScrollView, StyleSheet, Pressable, Image, Animated } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
+
 import { useTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
+import { AppCard } from "@/components/ui/AppCard";
 import { ScreenContainer } from "@/components/ui/ScreenContainer";
+import { SkeletonLoader } from "@/components/ui/SkeletonLoader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useBuildingOverview, useCategoryFlats } from "../hooks/useInventory";
 import { useCurrentBuilding } from "../hooks/useCurrentBuilding";
-import { LinearGradient } from "expo-linear-gradient";
-import { S3_IMAGES } from "@/config/s3Assets";
+import { S3_ASSETS } from "@/config/s3Assets";
+import { staggerEntrance } from "@/theme/animations";
 
 export function CategoryScreen() {
-  const { colors, spacing, radii } = useTheme();
+  const { colors, spacing, radii, shadows } = useTheme();
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { categoryName } = route.params;
 
   const { building, isLoading: isBuildingLoading } = useCurrentBuilding();
-  
   const { data: overview, isLoading: isOverviewLoading } = useBuildingOverview(building?.id ?? "");
   
-  const categoryId = overview?.flatCategories.find((c: any) => c.name === categoryName)?.id;
   const categoryDetails = overview?.flatCategories.find((c: any) => c.name === categoryName);
-
+  const categoryId = categoryDetails?.id;
   const { data: flats, isLoading: isFlatsLoading } = useCategoryFlats(building?.id ?? "", categoryId);
 
   const isLoading = isBuildingLoading || isOverviewLoading || isFlatsLoading;
 
+  // Stagger animation setup
+  const contentAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!isLoading) {
+      Animated.timing(contentAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isLoading]);
+
   if (isLoading) {
     return (
       <ScreenContainer>
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} showsVerticalScrollIndicator={false}>
+           <SkeletonLoader height={250} borderRadius={0} />
+           <View style={{ padding: spacing.lg, gap: spacing.xl }}>
+             <View style={{ gap: spacing.md }}>
+               <SkeletonLoader width={100} height={24} />
+               <View style={styles.grid}>
+                 {Array.from({ length: 6 }).map((_, i) => (
+                    <View key={i} style={styles.gridItem}>
+                      <SkeletonLoader height={100} borderRadius={radii.md} />
+                    </View>
+                 ))}
+               </View>
+             </View>
+           </View>
+        </ScrollView>
       </ScreenContainer>
     );
   }
 
-  if (!categoryDetails || !flats) {
+  if (!categoryDetails || !flats || flats.length === 0) {
     return (
       <ScreenContainer>
-        <View style={styles.center}>
-          <AppText>Category not found</AppText>
-        </View>
+         <EmptyState
+            icon="🏢"
+            title="No Residences Found"
+            subtitle={`We couldn't find any inventory data for ${categoryName}. Please check back later.`}
+            actionLabel="GO BACK"
+            onAction={() => navigation.goBack()}
+         />
       </ScreenContainer>
     );
   }
 
   // Group flats by floor number
   const groupedByFloor = flats.reduce((acc: any, flat: any) => {
-    const fn = flat.floor.floorNumber;
+    const fn = flat.floor?.floorNumber || 0;
     if (!acc[fn]) acc[fn] = [];
     acc[fn].push(flat);
     return acc;
@@ -56,108 +87,139 @@ export function CategoryScreen() {
 
   const floorNumbers = Object.keys(groupedByFloor).map(Number).sort((a, b) => b - a);
 
+  // Derive an image for the category (fallback to building if none)
+  // For demonstration, you could map specific category names to specific images in S3_ASSETS
+  const heroImageUri = S3_ASSETS.images.building; 
+
   return (
     <ScreenContainer>
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
-        {/* Added Hero Image for the category as requested */}
-        <View style={{ width: "100%", height: 250, backgroundColor: colors.surfaceAlt, marginBottom: spacing.md }}>
-          <Image 
-            source={{ uri: S3_IMAGES.building }} 
-            style={{ width: "100%", height: "100%" }} 
-            resizeMode="cover" 
-          />
-          {/* Subtle gradient overlay to make text readable if it was placed here, but we put text below */}
-          <LinearGradient
-            colors={["rgba(0,0,0,0)", "rgba(10,10,10,0.8)"]}
-            style={StyleSheet.absoluteFillObject}
-          />
-          <View style={{ position: "absolute", bottom: spacing.md, left: spacing.lg }}>
-             <AppText variant="hero" color="#FFF">
-              {categoryName}
-            </AppText>
-            <AppText variant="body" color="rgba(255,255,255,0.8)">
-              {categoryDetails.areaSqft} Sq.Ft Residences • Floors {categoryDetails.minFloor} to {categoryDetails.maxFloor}
-            </AppText>
-          </View>
-        </View>
-
-        <View style={{ paddingHorizontal: spacing.lg }}>
-          <View style={styles.legend}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: "#4CAF50" }]} />
-              <AppText variant="caption">Available</AppText>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: "#8D6E63" }]} />
-              <AppText variant="caption">Sold / Reserved</AppText>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} showsVerticalScrollIndicator={false}>
+        <Animated.View style={{ opacity: contentAnim }}>
+          {/* Hero Image */}
+          <View style={{ width: "100%", height: 280, backgroundColor: colors.surfaceAlt, marginBottom: spacing.lg }}>
+            <Image 
+              source={{ uri: heroImageUri }} 
+              style={{ width: "100%", height: "100%" }} 
+              resizeMode="cover" 
+            />
+            {/* Deep gradient for text legibility */}
+            <LinearGradient
+              colors={["transparent", "rgba(10,10,10,0.6)", colors.background]}
+              locations={[0, 0.6, 1]}
+              style={StyleSheet.absoluteFillObject}
+            />
+            <View style={{ position: "absolute", bottom: spacing.md, left: spacing.lg, right: spacing.lg }}>
+               <AppText variant="label" color={colors.accent} style={{ letterSpacing: 2 }}>
+                  RESIDENCES
+               </AppText>
+               <AppText variant="hero" color={colors.textPrimary} style={{ marginTop: 4 }}>
+                {categoryName}
+              </AppText>
+              <AppText variant="body" color={colors.textSecondary} style={{ marginTop: 8 }}>
+                {categoryDetails.areaSqft} Sq.Ft • Floors {categoryDetails.minFloor} to {categoryDetails.maxFloor}
+              </AppText>
             </View>
           </View>
 
-        {floorNumbers.map((floorNum) => (
-          <View key={floorNum} style={{ marginBottom: spacing.xl }}>
-            <AppText variant="h3" style={{ marginBottom: spacing.sm }}>
-              Floor {floorNum}
-            </AppText>
-            <View style={styles.grid}>
-              {groupedByFloor[floorNum].map((flat: any) => {
-                const isAvailable = flat.status === "AVAILABLE";
-                // Colors as requested: Green for not sold, Brown for sold
-                const gradientColors = isAvailable 
-                  ? ["#4CAF50", "#2E7D32"] as const 
-                  : ["#8D6E63", "#5D4037"] as const;
-
-                return (
-                  <Pressable
-                    key={flat.id}
-                    style={styles.gridItem}
-                    onPress={() => navigation.navigate("FlatDetails", { flatId: flat.id })}
-                  >
-                    <LinearGradient
-                      colors={gradientColors}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={[styles.flatCard, { borderRadius: radii.md }]}
-                    >
-                      <AppText variant="h3" color="#FFF">{flat.flatNumber}</AppText>
-                      <AppText variant="caption" color="rgba(255,255,255,0.8)" style={{ marginTop: 2 }}>
-                        {flat.status}
-                      </AppText>
-                    </LinearGradient>
-                  </Pressable>
-                );
-              })}
+          <View style={{ paddingHorizontal: spacing.lg }}>
+            <View style={[styles.legend, { borderColor: colors.divider }]}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: colors.available }]} />
+                <AppText variant="caption" color={colors.textSecondary}>Available</AppText>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: colors.sold }]} />
+                <AppText variant="caption" color={colors.textSecondary}>Sold / Reserved</AppText>
+              </View>
             </View>
+
+            {floorNumbers.map((floorNum) => (
+              <View key={floorNum} style={{ marginBottom: spacing.xxl }}>
+                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md, gap: spacing.sm }}>
+                  <AppText variant="h3" color={colors.textPrimary}>
+                    Floor {floorNum}
+                  </AppText>
+                  <View style={{ flex: 1, height: 1, backgroundColor: colors.divider }} />
+                </View>
+                
+                <View style={styles.grid}>
+                  {groupedByFloor[floorNum].map((flat: any) => {
+                    const isAvailable = flat.status === "AVAILABLE";
+                    const statusColor = isAvailable ? colors.available : colors.sold;
+                    
+                    return (
+                      <Pressable
+                        key={flat.id}
+                        style={styles.gridItem}
+                        onPress={() => navigation.navigate("FlatDetails", { flatId: flat.id })}
+                      >
+                        <AppCard
+                          variant="glass"
+                          style={[
+                            styles.flatCard,
+                            { 
+                              borderColor: isAvailable ? colors.borderSubtle : "transparent",
+                              padding: spacing.md,
+                            }
+                          ]}
+                        >
+                          <View style={{ alignItems: "flex-end", marginBottom: spacing.sm }}>
+                             <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                          </View>
+                          
+                          <AppText variant="h2" color={colors.textPrimary} style={{ textAlign: "center" }}>
+                            {flat.flatNumber}
+                          </AppText>
+                          <AppText 
+                            variant="micro" 
+                            color={isAvailable ? colors.available : colors.textTertiary} 
+                            style={{ textAlign: "center", marginTop: 4, letterSpacing: 0.5 }}
+                          >
+                            {flat.status}
+                          </AppText>
+                        </AppCard>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </View>
-        ))}
-        </View>
+        </Animated.View>
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  legend: { flexDirection: "row", gap: 16, marginBottom: 24, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 12, height: 12, borderRadius: 6 },
+  legend: { 
+    flexDirection: "row", 
+    gap: 20, 
+    marginBottom: 32, 
+    paddingVertical: 16, 
+    borderTopWidth: 1, 
+    borderBottomWidth: 1, 
+    justifyContent: "center"
+  },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 8 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
   },
   gridItem: {
-    width: "31%", // 3 columns
-    aspectRatio: 1,
+    width: "31%", // roughly 3 columns
+    aspectRatio: 0.9, // slightly taller than wide
   },
   flatCard: {
     flex: 1,
-    padding: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    justifyContent: "space-between",
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });
+

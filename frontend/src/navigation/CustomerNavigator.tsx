@@ -103,8 +103,10 @@ const Tab = createBottomTabNavigator<CustomerTabParamList>();
  *   2. Add an entry to TAB_CONFIG above.
  *   3. Nothing else changes.
  */
+import { BlurView } from "expo-blur";
+
 export function CustomerNavigator() {
-  const { colors, spacing } = useTheme();
+  const { colors, isDark } = useTheme();
 
   return (
     <Tab.Navigator
@@ -113,34 +115,40 @@ export function CustomerNavigator() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: colors.border,
-          paddingBottom: Platform.OS === "ios" ? 20 : 8,
-          paddingTop: 8,
-          height: Platform.OS === "ios" ? 84 : 64,
-          ...Platform.select({
-            ios: {
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: -4 },
-              shadowOpacity: 0.06,
-              shadowRadius: 12,
-            },
-            android: { elevation: 12 },
-          }),
+          position: "absolute",
+          backgroundColor: Platform.OS === "web" ? colors.surface : "transparent",
+          borderTopWidth: 0,
+          elevation: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          paddingBottom: Platform.OS === "ios" ? 28 : 12,
+          paddingTop: 12,
+          height: Platform.OS === "ios" ? 90 : 70,
         },
+        tabBarBackground: () =>
+          Platform.OS !== "web" ? (
+            <BlurView
+              tint={isDark ? "dark" : "light"}
+              intensity={Platform.OS === "android" ? 40 : 80}
+              style={StyleSheet.absoluteFillObject}
+            >
+              <View style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.background, opacity: 0.5 }]} />
+              <View style={[StyleSheet.absoluteFillObject, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle }]} />
+            </BlurView>
+          ) : null,
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: "600",
-          letterSpacing: 0.4,
-          marginTop: 2,
+          letterSpacing: 0.5,
+          marginTop: 4,
         },
         tabBarIcon: ({ color, focused }) => {
           const tab = TAB_CONFIG.find((t) => t.name === route.name);
           if (!tab) return null;
           return (
-            <View style={{ alignItems: "center" }}>
-              <tab.Icon color={color} size={22} />
+            <View style={{ alignItems: "center", justifyContent: "center" }}>
+              <tab.Icon color={color} size={24} />
               {focused && (
                 <View
                   style={[

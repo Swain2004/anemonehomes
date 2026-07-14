@@ -9,6 +9,8 @@ import { BlurView } from "expo-blur";
 import { useTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
 import { flatsApi } from "@/api/endpoints";
+import { SkeletonLoader } from "@/components/ui/SkeletonLoader";
+
 
 const ACCENT = "#8C6A45"; // Bronze
 
@@ -112,10 +114,16 @@ export function SaleDetailsPopup({ flatId, onClose }: Props) {
             showsVerticalScrollIndicator={false}
           >
             {isLoading ? (
-              <AppText variant="body" color={colors.textSecondary} center style={{ marginTop: 40 }}>
-                Loading details…
-              </AppText>
+              <View style={{ gap: spacing.lg, marginTop: spacing.xl }}>
+                <SkeletonLoader height={24} width="40%" />
+                <SkeletonLoader height={24} width="80%" />
+                <SkeletonLoader height={24} width="60%" />
+                <View style={{ marginTop: spacing.xl }} />
+                <SkeletonLoader height={24} width="50%" />
+                <SkeletonLoader height={24} width="70%" />
+              </View>
             ) : flat ? (
+
               <>
                 {/* ── Flat overview ── */}
                 <Section title="FLAT DETAILS" colors={colors}>

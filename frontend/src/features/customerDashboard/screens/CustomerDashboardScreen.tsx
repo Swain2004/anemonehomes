@@ -279,7 +279,7 @@ export function CustomerDashboardScreen() {
       {/* Bottom panel — auto-height, measured via onLayout */}
       <Animated.View entering={FadeInUp.duration(600).delay(200)}
         onLayout={onPanelLayout}
-        style={[sc.panel,{paddingBottom:insets.bottom+14}]}>
+        style={[sc.panel,{paddingBottom: insets.bottom + (Platform.OS === "ios" ? 100 : 80)}]}>
         <View style={sc.hairline}/>
         <AppText style={[sc.panelH1,{fontSize:fs(bp==="mobile"?18:24), lineHeight:fs(bp==="mobile"?24:30), marginBottom: fs(4)}]}>Choose Your</AppText>
         <AppText style={[sc.panelH1,{fontSize:fs(bp==="mobile"?18:24),color:GOLD, lineHeight:fs(bp==="mobile"?24:30), marginBottom: fs(10)}]}>Residence</AppText>

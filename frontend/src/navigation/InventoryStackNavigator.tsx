@@ -25,7 +25,7 @@ export function InventoryStackNavigator() {
       <Stack.Screen name="Building" component={BuildingScreen} />
       <Stack.Screen name="Floor" component={FloorScreen} />
       <Stack.Screen name="Category" component={CategoryScreen} />
-      <Stack.Screen name="FlatDetails" component={FlatDetailsScreen} />
+      <Stack.Screen name="FlatDetails" component={FlatDetailsScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }

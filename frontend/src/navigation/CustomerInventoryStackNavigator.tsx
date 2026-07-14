@@ -71,6 +71,7 @@ export function CustomerInventoryStackNavigator() {
       <Stack.Screen
         name="FlatDetails"
         component={FlatDetailsScreen}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );

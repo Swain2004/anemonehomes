@@ -1,6 +1,5 @@
-import React from "react";
-import { View, ScrollView, StyleSheet, Image, Alert, Platform, Pressable } from "react-native";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import React, { useEffect, useRef } from "react";
+import { View, ScrollView, StyleSheet, Image, Alert, Platform, Pressable, Animated } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/theme";
 import { AppText } from "@/components/ui/AppText";
@@ -8,16 +7,21 @@ import { AppButton } from "@/components/ui/AppButton";
 import { AppCard } from "@/components/ui/AppCard";
 import { ScreenContainer } from "@/components/ui/ScreenContainer";
 import { useAuthStore } from "@/store/authStore";
-import { S3_IMAGES } from "@/config/s3Assets";
+import { S3_ASSETS } from "@/config/s3Assets";
+import { staggerEntrance } from "@/theme/animations";
 
-/**
- * Customer Profile screen.
- * Shows user identity info from the auth store and provides sign-out.
- */
 export function ProfileScreen() {
   const { colors, spacing, radii } = useTheme();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+
+  const headerAnim = useRef(new Animated.Value(0)).current;
+  const cardAnim = useRef(new Animated.Value(0)).current;
+  const brandAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    staggerEntrance([headerAnim, cardAnim, brandAnim], { staggerMs: 150 }).start();
+  }, []);
 
   function handleSignOut() {
     if (Platform.OS === "web") {
@@ -36,14 +40,8 @@ export function ProfileScreen() {
     }
   }
 
-  /** Derive initials for the avatar placeholder */
   const initials = user?.name
-    ? user.name
-        .split(" ")
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
+    ? user.name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase()
     : "?";
 
   return (
@@ -52,23 +50,20 @@ export function ProfileScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: spacing.xxl }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Page header */}
         <Animated.View
-          entering={FadeInDown.duration(500)}
-          style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, marginBottom: spacing.lg }}
+          style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, marginBottom: spacing.xl, opacity: headerAnim, transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}
         >
           <AppText variant="label" color={colors.accent}>
             Account
           </AppText>
-          <AppText variant="hero" style={{ marginTop: spacing.xs }}>
+          <AppText variant="hero" color={colors.textPrimary} style={{ marginTop: spacing.xs }}>
             Profile
           </AppText>
         </Animated.View>
 
-        {/* Avatar hero */}
-        <Animated.View entering={FadeInDown.duration(500).delay(100)} style={styles.avatarSection}>
+        <Animated.View style={[styles.avatarSection, { opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }]}>
           <LinearGradient
-            colors={["#C9A76A", "#8C6A45"]}
+            colors={[colors.accent, colors.accentSecondary]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[styles.avatarRing, { borderRadius: radii.pill }]}
@@ -85,23 +80,21 @@ export function ProfileScreen() {
             </View>
           </LinearGradient>
 
-          <AppText variant="h2" style={{ marginTop: spacing.md, textAlign: "center" }}>
+          <AppText variant="h2" color={colors.textPrimary} style={{ marginTop: spacing.md, textAlign: "center" }}>
             {user?.name ?? "Resident"}
           </AppText>
           <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
-            9 Anemone Heights · Resident
+            9 Anemone Heights · {user?.role === "ADMIN" ? "Sales Team" : "Resident"}
           </AppText>
         </Animated.View>
 
-        {/* Contact info card */}
         <Animated.View
-          entering={FadeInUp.duration(500).delay(150)}
-          style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}
+          style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl, opacity: cardAnim, transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}
         >
-          <AppText variant="label" color={colors.accent} style={{ marginBottom: spacing.sm }}>
+          <AppText variant="label" color={colors.textSecondary} style={{ marginBottom: spacing.sm, marginLeft: spacing.xs }}>
             Contact Information
           </AppText>
-          <AppCard>
+          <AppCard variant="default">
             {user?.email && (
               <InfoRow
                 label="Email"
@@ -126,37 +119,23 @@ export function ProfileScreen() {
           </AppCard>
         </Animated.View>
 
-        {/* Branding watermark */}
         <Animated.View
-          entering={FadeInUp.duration(500).delay(250)}
-          style={[styles.brandRow, { marginTop: spacing.xxl }]}
+          style={[styles.brandRow, { marginTop: spacing.xxl, opacity: brandAnim, transform: [{ translateY: brandAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }]}
         >
-          <Image source={{ uri: S3_IMAGES.logo }} style={styles.logo} resizeMode="contain" />
+          <Image source={{ uri: S3_ASSETS.images.logo }} style={styles.logo} resizeMode="contain" />
           <AppText variant="caption" color={colors.textSecondary} center style={{ marginTop: 8 }}>
             9 Anemone Heights
           </AppText>
         </Animated.View>
 
-        {/* Sign out */}
         <Animated.View
-          entering={FadeInUp.duration(500).delay(300)}
-          style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}
+          style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl, opacity: brandAnim, transform: [{ translateY: brandAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}
         >
-          <Pressable
+          <AppButton
+            label="SIGN OUT"
             onPress={handleSignOut}
-            style={({ pressed }) => [
-              styles.signOutBtn,
-              {
-                borderColor: colors.accent,
-                backgroundColor: pressed ? colors.accent + "11" : "transparent",
-                borderRadius: radii.pill,
-              }
-            ]}
-          >
-            <AppText variant="label" color={colors.accent} style={{ letterSpacing: 1.5 }}>
-              SIGN OUT
-            </AppText>
-          </Pressable>
+            variant="outline"
+          />
         </Animated.View>
       </ScrollView>
     </ScreenContainer>
@@ -178,13 +157,13 @@ function InfoRow({
     <View
       style={[
         styles.infoRow,
-        !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+        !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
       ]}
     >
-      <AppText variant="caption" color={colors.textSecondary}>
+      <AppText variant="bodySmall" color={colors.textSecondary}>
         {label}
       </AppText>
-      <AppText variant="body">{value}</AppText>
+      <AppText variant="body" color={colors.textPrimary}>{value}</AppText>
     </View>
   );
 }
@@ -224,10 +203,5 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     opacity: 0.7,
   },
-  signOutBtn: {
-    borderWidth: 1,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });
+
