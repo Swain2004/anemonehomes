@@ -1,0 +1,288 @@
+// ==========================================================
+// 9 ANEMONE HEIGHTS — PRISMA SCHEMA
+// ==========================================================
+// Design principle: floor-to-category mapping, unit suffixes,
+// and pricing are DATA, never hardcoded application logic.
+// See FlatCategory model — it drives which floors/suffixes
+// belong to which category, so business changes are seed/DB
+// updates, not code changes.
+// ==========================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------
+// ENUMS
+// ----------------------------------------------------------
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum FlatStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+enum DocumentType {
+  BROCHURE
+  AGREEMENT
+  RECEIPT
+  FLOOR_PLAN
+  PAYMENT_DOCUMENT
+  IMAGE
+  VIDEO
+  OTHER
+}
+
+enum NotificationType {
+  PAYMENT_REMINDER
+  CONSTRUCTION_UPDATE
+  AGREEMENT_READY
+  RECEIPT_GENERATED
+  POSSESSION_UPDATE
+  PROJECT_ANNOUNCEMENT
+}
+
+// ----------------------------------------------------------
+// USERS & AUTH
+// ----------------------------------------------------------
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String?  @unique
+  mobile       String?  @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  customer      Customer?
+  notifications Notification[]
+
+  @@map("users")
+}
+
+// ----------------------------------------------------------
+// PROJECT / BUILDING
+// ----------------------------------------------------------
+
+model Building {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  totalFloors Int
+  heroImageUrl String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  floors         Floor[]
+  flatCategories FlatCategory[]
+  amenities      Amenity[]
+
+  @@map("buildings")
+}
+
+model Amenity {
+  id         String   @id @default(uuid())
+  buildingId String
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  name       String // e.g. Garden, Entrance, Parking, Rooftop, Club House
+  iconKey    String?
+  description String?
+  imageUrl   String?
+
+  @@map("amenities")
+}
+
+model Floor {
+  id         String   @id @default(uuid())
+  buildingId String
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  floorNumber Int
+  label      String? // optional display label override
+
+  flats Flat[]
+
+  @@unique([buildingId, floorNumber])
+  @@map("floors")
+}
+
+// ----------------------------------------------------------
+// FLAT CATEGORY — THE DATA-DRIVEN MAPPING
+// ----------------------------------------------------------
+// Each row fully describes one category's rules:
+//   - which floor range it applies to
+//   - which unit suffixes (last 2 digits of flat number) belong to it
+//   - area, display name, sort order, color
+// The seed script and any "generate flats" admin action read from
+// this table instead of hardcoded floor checks.
+// ----------------------------------------------------------
+
+model FlatCategory {
+  id           String   @id @default(uuid())
+  buildingId   String
+  building     Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  name         String // Smart Living, Majestic, Imperial, Palacia
+  areaSqft     Float
+  minFloor     Int
+  maxFloor     Int
+  unitSuffixes Int[] // e.g. [1,2,3,4,5,6,7,8] or [1,2] or [3,4] or [6,7]
+  colorHex     String? // optional category accent color for UI
+  sortOrder    Int      @default(0)
+
+  flats Flat[]
+
+  @@map("flat_categories")
+}
+
+model Flat {
+  id            String       @id @default(uuid())
+  floorId       String
+  floor         Floor        @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  flatCategoryId String
+  flatCategory  FlatCategory @relation(fields: [flatCategoryId], references: [id])
+  flatNumber    String       // e.g. "1801"
+  unitSuffix    Int          // e.g. 1, 2, 3...
+  areaSqft      Float
+  configuration String?      // e.g. "3 BHK"
+  price         Decimal      @db.Decimal(14, 2)
+  status        FlatStatus   @default(AVAILABLE)
+  description   String?
+
+  images     FlatMedia[] @relation("flat_images")
+  videos     FlatMedia[] @relation("flat_videos")
+  floorPlan  FlatMedia?  @relation("flat_floorplan")
+  brochureId String?
+
+  customerAssignment CustomerFlat?
+  documents           Document[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([floorId, flatNumber])
+  @@map("flats")
+}
+
+model FlatMedia {
+  id     String  @id @default(uuid())
+  url    String
+  type   String // "image" | "video" | "floor_plan"
+  flatImagesId    String?
+  flatImages      Flat? @relation("flat_images", fields: [flatImagesId], references: [id])
+  flatVideosId    String?
+  flatVideos      Flat? @relation("flat_videos", fields: [flatVideosId], references: [id])
+  flatFloorPlanId String? @unique
+  flatFloorPlan   Flat? @relation("flat_floorplan", fields: [flatFloorPlanId], references: [id])
+
+  @@map("flat_media")
+}
+
+// ----------------------------------------------------------
+// CUSTOMERS
+// ----------------------------------------------------------
+
+model Customer {
+  id       String @id @default(uuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone    String?
+  address  String?
+
+  flats       CustomerFlat[]
+  payments    Payment[]
+  documents   Document[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("customers")
+}
+
+model CustomerFlat {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  flatId     String   @unique
+  flat       Flat     @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  bookedAt   DateTime @default(now())
+
+  @@map("customer_flats")
+}
+
+// ----------------------------------------------------------
+// PAYMENTS
+// ----------------------------------------------------------
+
+model Payment {
+  id            String        @id @default(uuid())
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  installmentNo Int
+  label         String? // e.g. "Booking Amount", "Installment 2"
+  amountDue     Decimal       @db.Decimal(14, 2)
+  amountPaid    Decimal       @db.Decimal(14, 2) @default(0)
+  dueDate       DateTime
+  paidAt        DateTime?
+  status        PaymentStatus @default(PENDING)
+  receiptUrl    String?
+  invoiceUrl    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("payments")
+}
+
+// ----------------------------------------------------------
+// DOCUMENTS
+// ----------------------------------------------------------
+
+model Document {
+  id         String       @id @default(uuid())
+  type       DocumentType
+  title      String
+  url        String
+  customerId String?
+  customer   Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  flatId     String?
+  flat       Flat?        @relation(fields: [flatId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@map("documents")
+}
+
+// ----------------------------------------------------------
+// NOTIFICATIONS
+// ----------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@map("notifications")
+}

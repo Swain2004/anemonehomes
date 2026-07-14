@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "9 Anemone Heights",
+    "slug": "9-anemone-heights",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#FAF6EF"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anemoneheights.app"
+    },
+    "android": {
+      "package": "com.anemoneheights.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF6EF"
+      }
+    },
+    "plugins": []
+  }
+}
